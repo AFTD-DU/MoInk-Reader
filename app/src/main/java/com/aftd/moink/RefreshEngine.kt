@@ -1,12 +1,18 @@
 package com.aftd.moink
 
+import android.app.Activity
 import android.content.Context
 import android.os.Build
 import android.view.View
+import com.aftd.moink.eink.EinkDriverManager
+import com.aftd.moink.eink.EinkRefreshMode
+import com.aftd.moink.eink.EinkRefreshRequest
+import com.aftd.moink.eink.EinkRefreshResult
 
 /** Schedules app redraws and tracks likely e-ink ghosting. A View redraw is not a hardware panel refresh. */
 class RefreshEngine(context: Context) {
     private val prefs = context.getSharedPreferences("moink_refresh", Context.MODE_PRIVATE)
+    private val einkDrivers = EinkDriverManager(context)
     private var pagesSinceFull = prefs.getInt("pages_since_full", 0)
     private var lastFullAt = prefs.getLong("last_full_at", System.currentTimeMillis())
 
@@ -37,6 +43,14 @@ class RefreshEngine(context: Context) {
         get() = prefs.getBoolean("auto", true)
         set(value) { prefs.edit().putBoolean("auto", value).apply() }
 
+    val hardwareCapabilities get() = einkDrivers.capabilities
+
+    fun requestHardwareFullRefresh(activity: Activity, view: View?): EinkRefreshResult {
+        val result = einkDrivers.request(activity, view, EinkRefreshRequest(EinkRefreshMode.FULL))
+        if (result.success && result.hardwareOperation) markHardwareFullRefreshSucceeded()
+        return result
+    }
+
     val deviceProfile: DeviceProfile
         get() {
             val maker = Build.MANUFACTURER.orEmpty()
@@ -44,8 +58,8 @@ class RefreshEngine(context: Context) {
             val model = Build.MODEL.orEmpty()
             val all = "$maker $brand $model".lowercase()
             return when {
-                "ireader" in all || "掌阅" in all -> DeviceProfile("掌阅设备", maker, model, "已识别设备品牌；使用通用 Android 绘制策略")
-                else -> DeviceProfile("通用 Android 墨水屏", maker, model, "使用通用兼容策略；未识别专有刷新接口")
+                "ireader" in all || "掌阅" in all -> DeviceProfile("掌阅设备", maker, model, "已识别设备品牌；硬件刷新能力以适配器探测结果为准")
+                else -> DeviceProfile("通用 Android 墨水屏", maker, model, "使用通用设备信息；硬件刷新能力以适配器探测结果为准")
             }
         }
 
@@ -81,8 +95,10 @@ class RefreshEngine(context: Context) {
 
     fun requestSoftwareRedraw(view: View) { view.postInvalidateOnAnimation() }
 
-    fun manualFullRefreshCapability(): String =
-        "当前设备：${deviceProfile.label}（${deviceProfile.model}）。普通 Android 应用只能请求 View 重绘，不能保证墨水屏面板执行全屏硬件刷新。当前工程尚未集成特定厂商 SDK，因此不会伪报全刷成功。"
+    fun manualFullRefreshCapability(): String {
+        val caps = hardwareCapabilities
+        return "当前设备：${deviceProfile.label}（${deviceProfile.model}）。适配器：${caps.providerName}。全刷支持：${caps.supportsFullRefresh}；局刷支持：${caps.supportsPartialRefresh}。\n${caps.details}"
+    }
 
     fun stats(): String = "自上次确认全刷后翻页：${pagesSinceFull} 页；全刷阈值：${interval} 页；阅读时间阈值：${timeMinutes} 分钟"
 }

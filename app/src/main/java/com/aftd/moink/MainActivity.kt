@@ -221,14 +221,19 @@ class MainActivity : Activity() {
         val decision = refreshEngine.onPageTurn()
         refreshEngine.requestSoftwareRedraw(pageView)
         if (decision.recommendFull) {
-            Toast.makeText(this, "刷新建议：${decision.reason}。当前未接入设备硬件全刷接口。", Toast.LENGTH_LONG).show()
+            val result = refreshEngine.requestHardwareFullRefresh(this, pageView)
+            val message = if (result.success) "硬件全刷已执行" else "刷新建议：${decision.reason}。 ${result.message}"
+            Toast.makeText(this, message, Toast.LENGTH_LONG).show()
         }
     }
 
     private fun showRefreshSettings() {
-        RefreshSettingsDialog.show(this, refreshEngine) {
+        RefreshSettingsDialog.show(this, refreshEngine, {
             refreshEngine.requestSoftwareRedraw(pageView)
             pdfView.invalidate()
+        }) {
+            val result = refreshEngine.requestHardwareFullRefresh(this, pageView)
+            if (result.success) "硬件全刷执行成功：${result.message}" else "硬件全刷未执行：${result.message}"
         }
     }
 

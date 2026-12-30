@@ -12,7 +12,7 @@ import android.widget.TextView
 import android.widget.Toast
 
 object RefreshSettingsDialog {
-    fun show(context: Context, engine: RefreshEngine, onRedraw: () -> Unit) {
+    fun show(context: Context, engine: RefreshEngine, onRedraw: () -> Unit, onHardwareFullRefresh: (() -> String)? = null) {
         val panel = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; setPadding(28, 12, 28, 8) }
         fun caption(text: String) {
             panel.addView(TextView(context).apply { this.text = text; textSize = 14f; setPadding(0, 12, 0, 5) })
@@ -57,13 +57,15 @@ object RefreshSettingsDialog {
         panel.addView(auto)
         caption("设备识别")
         panel.addView(TextView(context).apply {
-            text = "${engine.deviceProfile.label}\n厂商：${engine.deviceProfile.vendor}\n型号：${engine.deviceProfile.model}\n${engine.deviceProfile.note}\n\n${engine.stats()}"
+            val caps = engine.hardwareCapabilities
+            text = "${engine.deviceProfile.label}\n厂商：${engine.deviceProfile.vendor}\n型号：${engine.deviceProfile.model}\n${engine.deviceProfile.note}\n\n硬件适配器：${caps.providerName}\n硬件刷新：${if (caps.hardwareAvailable) "可用" else "不可用"}\n全刷：${caps.supportsFullRefresh}；局刷：${caps.supportsPartialRefresh}\n${caps.details}\n\n${engine.stats()}"
             textSize = 12f
         })
         AlertDialog.Builder(context).setTitle("墨浪 · 专业刷新控制").setView(panel)
             .setNeutralButton("手动清除/刷新") { _, _ ->
                 onRedraw()
-                Toast.makeText(context, engine.manualFullRefreshCapability(), Toast.LENGTH_LONG).show()
+                val message = onHardwareFullRefresh?.invoke() ?: engine.manualFullRefreshCapability()
+                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
             }
             .setNegativeButton("取消", null)
             .setPositiveButton("保存") { _, _ ->
