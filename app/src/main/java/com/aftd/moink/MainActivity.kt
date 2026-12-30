@@ -7,6 +7,8 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
+import android.os.Build
+import android.provider.Settings
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -156,6 +158,9 @@ class MainActivity : Activity() {
         if (requestCode == REQUEST_OPEN && resultCode == RESULT_OK) {
             val uri = data?.data ?: return
             tryOpen(uri, data.flags)
+        } else if (requestCode == REQUEST_OVERLAY) {
+            if (Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(this)) startFloatingControls()
+            else Toast.makeText(this, "未授予悬浮窗权限", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -348,6 +353,21 @@ class MainActivity : Activity() {
             }.setNegativeButton("取消", null).show()
     }
 
+    private fun startFloatingControls() {
+        try {
+            startService(Intent(this, FloatingControlService::class.java))
+            Toast.makeText(this, "悬浮翻页控件已开启", Toast.LENGTH_SHORT).show()
+        } catch (_: Exception) {
+            Toast.makeText(this, "无法启动悬浮控件", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun enableFloatingControls() {
+        if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(this)) {
+            startActivityForResult(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")), REQUEST_OVERLAY)
+        } else startFloatingControls()
+    }
+
     private fun showSettings() {
         val panel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(24, 8, 24, 0) }
         val label = TextView(this).apply { text = "字号：${fontSize.toInt()}sp" }
@@ -374,7 +394,28 @@ class MainActivity : Activity() {
                 (view as Button).text = if (nightMode) "切换日间模式" else "切换夜间模式"
             }
         }
+        val overlay = Button(this).apply {
+            text = "开启悬浮翻页控件"
+            setOnClickListener { enableFloatingControls() }
+        }
+        val stopOverlay = Button(this).apply {
+            text = "关闭悬浮翻页控件"
+            setOnClickListener {
+                stopService(Intent(this@MainActivity, FloatingControlService::class.java))
+                Toast.makeText(this@MainActivity, "悬浮控件已关闭", Toast.LENGTH_SHORT).show()
+            }
+        }
+        val accessibility = Button(this).apply {
+            text = "打开系统辅助功能设置"
+            setOnClickListener { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+        }
+        val note = TextView(this).apply {
+            text = "跨应用翻页需要先开启悬浮窗权限，再到系统辅助功能中启用“墨韵翻页”。悬浮按钮发送左右滑动手势；目标阅读器需支持滑动翻页。"
+            textSize = 13f
+            setPadding(0, 10, 0, 10)
+        }
         panel.addView(label); panel.addView(seek); panel.addView(theme)
+        panel.addView(note); panel.addView(overlay); panel.addView(stopOverlay); panel.addView(accessibility)
         AlertDialog.Builder(this).setTitle("阅读设置").setView(panel).setPositiveButton("完成", null).show()
     }
 
@@ -402,6 +443,7 @@ class MainActivity : Activity() {
 
     companion object {
         private const val REQUEST_OPEN = 701
+        private const val REQUEST_OVERLAY = 703
         private const val TEXT_CHARS_PER_PAGE = 420
     }
 }
