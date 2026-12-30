@@ -30,6 +30,7 @@ class MainActivity : Activity() {
     private lateinit var pdfView: ImageView
     private lateinit var pageNumber: TextView
     private lateinit var root: LinearLayout
+    private lateinit var refreshEngine: RefreshEngine
     private var book: LoadedBook? = null
     private var currentUri: Uri? = null
     private var sectionIndex = 0
@@ -50,6 +51,7 @@ class MainActivity : Activity() {
         nightMode = prefs.getBoolean("night_mode", false)
         rippleEnabled = prefs.getBoolean("ripple_enabled", true)
         einkMode = prefs.getBoolean("eink_mode", true)
+        refreshEngine = RefreshEngine(this)
         buildUi()
         handleLaunchIntent(intent)
         updateEmptyState()
@@ -84,6 +86,7 @@ class MainActivity : Activity() {
             button("书架", ::showShelf),
             button("书签", ::showBookmarks),
             button("搜索", ::searchBook),
+            button("刷新", ::showRefreshSettings),
             button("设置", ::showSettings)
         )
         pageView = PageTurnView(this).apply {
@@ -203,12 +206,34 @@ class MainActivity : Activity() {
                     }
                 }
                 displayCurrent(animateRipple = true)
+                recordRefreshDecision()
             }
             is LoadedBook.PdfBook -> {
                 pdfPage = (pdfPage + delta).coerceIn(0, (current.renderer.pageCount - 1).coerceAtLeast(0))
                 displayCurrent(animateRipple = true)
+                recordRefreshDecision()
             }
             null -> Toast.makeText(this, "请先导入一本书", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun recordRefreshDecision() {
+        val decision = refreshEngine.onPageTurn()
+        refreshEngine.requestSoftwareRedraw(pageView)
+        if (decision.recommendFull) {
+            val result = refreshEngine.requestHardwareFullRefresh(this, pageView)
+            val message = if (result.success) "硬件全刷已执行" else "刷新建议：${decision.reason}。 ${result.message}"
+            Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun showRefreshSettings() {
+        RefreshSettingsDialog.show(this, refreshEngine, {
+            refreshEngine.requestSoftwareRedraw(pageView)
+            pdfView.invalidate()
+        }) {
+            val result = refreshEngine.requestHardwareFullRefresh(this, pageView)
+            if (result.success) "硬件全刷执行成功：${result.message}" else "硬件全刷未执行：${result.message}"
         }
     }
 
@@ -430,6 +455,10 @@ class MainActivity : Activity() {
                 Toast.makeText(this@MainActivity, "悬浮控件已关闭", Toast.LENGTH_SHORT).show()
             }
         }
+        val diagnostics = Button(this).apply {
+            text = "设备兼容性诊断"
+            setOnClickListener { DeviceDiagnostics.show(this@MainActivity, refreshEngine) }
+        }
         val accessibility = Button(this).apply {
             text = "打开系统辅助功能设置"
             setOnClickListener { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
@@ -440,7 +469,7 @@ class MainActivity : Activity() {
             setPadding(0, 10, 0, 10)
         }
         panel.addView(label); panel.addView(seek); panel.addView(theme); panel.addView(ripple); panel.addView(eink)
-        panel.addView(note); panel.addView(overlay); panel.addView(stopOverlay); panel.addView(accessibility)
+        panel.addView(note); panel.addView(overlay); panel.addView(stopOverlay); panel.addView(diagnostics); panel.addView(accessibility)
         AlertDialog.Builder(this).setTitle("阅读设置").setView(panel).setPositiveButton("完成", null).show()
     }
 
