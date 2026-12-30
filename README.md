@@ -1,6 +1,6 @@
 # 墨韵翻页 MoInk Reader
 
-Android 墨水屏阅读器开发预览，优先适配文石 Poke3。
+Android 墨水屏阅读器开发预览，面向运行 Android 系统的墨水屏设备。
 
 ## 第一阶段格式支持
 
