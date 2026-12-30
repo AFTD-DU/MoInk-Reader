@@ -7,7 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.util.DisplayMetrics
-import android.view.View
+import android.view.View\nimport android.view.WindowManager\nimport android.view.ViewGroup
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
@@ -97,7 +97,7 @@ object DeviceDiagnostics {
             setPadding(24, 16, 24, 16)
         }
         val scroll = ScrollView(context).apply {
-            addView(text, ViewGroupLayoutParams.MATCH_PARENT, ViewGroupLayoutParams.WRAP_CONTENT)
+            addView(text, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         }
         AlertDialog.Builder(context)
             .setTitle("设备兼容性诊断")
