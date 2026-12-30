@@ -371,7 +371,7 @@ class MainActivity : Activity() {
                 titleView.setTextColor(if (nightMode) Color.WHITE else Color.BLACK)
                 statusView.setTextColor(if (nightMode) 0xFFBBBBBB.toInt() else 0xFF555555.toInt())
                 pageNumber.setTextColor(if (nightMode) Color.WHITE else Color.DKGRAY)
-                theme.text = if (nightMode) "切换日间模式" else "切换夜间模式"
+                this.text = if (nightMode) "切换日间模式" else "切换夜间模式"
             }
         }
         panel.addView(label); panel.addView(seek); panel.addView(theme)
