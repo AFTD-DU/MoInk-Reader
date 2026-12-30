@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">墨韵翻页</string>
+    <string name="accessibility_description">为阅读操作提供辅助控制；不会读取或上传页面内容。</string>
+</resources>
