@@ -98,7 +98,8 @@ class PageTurnView(context: Context) : View(context) {
     fun showBitmap(source: Bitmap, animateRipple: Boolean = false) {
         if (width <= 0 || height <= 0) return
         val scaled = Bitmap.createScaledBitmap(source, width, height, true)
-        replaceCurrent(scaled, animateRipple)
+        val owned = if (scaled === source) source.copy(Bitmap.Config.ARGB_8888, false) else scaled
+        replaceCurrent(owned, animateRipple)
     }
 
     private fun replaceCurrent(next: Bitmap?, animate: Boolean) {
