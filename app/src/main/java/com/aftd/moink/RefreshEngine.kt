@@ -54,13 +54,13 @@ class RefreshEngine(context: Context) {
     val deviceProfile: DeviceProfile
         get() {
             val maker = Build.MANUFACTURER.orEmpty()
-            val brand = Build.BRAND.orEmpty()
             val model = Build.MODEL.orEmpty()
-            val all = "$maker $brand $model".lowercase()
-            return when {
-                "ireader" in all || "掌阅" in all -> DeviceProfile("掌阅设备", maker, model, "已识别设备品牌；硬件刷新能力以适配器探测结果为准")
-                else -> DeviceProfile("通用 Android 墨水屏", maker, model, "使用通用设备信息；硬件刷新能力以适配器探测结果为准")
-            }
+            return DeviceProfile(
+                "通用 Android 墨水屏设备",
+                maker,
+                model,
+                "已读取设备基本信息；硬件刷新能力以公开适配器探测结果为准"
+            )
         }
 
     @Synchronized
