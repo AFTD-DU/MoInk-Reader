@@ -206,7 +206,7 @@ class MainActivity : Activity() {
             }
             is LoadedBook.PdfBook -> {
                 pdfPage = (pdfPage + delta).coerceIn(0, (current.renderer.pageCount - 1).coerceAtLeast(0))
-                displayCurrent()
+                displayCurrent(animateRipple = true)
             }
             null -> Toast.makeText(this, "请先导入一本书", Toast.LENGTH_SHORT).show()
         }
@@ -227,8 +227,8 @@ class MainActivity : Activity() {
                 pageNumber.text = "${textPageIndex + 1} / ${pages.size} 页"
             }
             is LoadedBook.PdfBook -> {
-                pageView.visibility = View.GONE
-                pdfView.visibility = View.VISIBLE
+                pageView.visibility = View.VISIBLE
+                pdfView.visibility = View.GONE
                 titleView.text = current.title
                 if (current.renderer.pageCount > 0) {
                     val page = current.renderer.openPage(pdfPage)
@@ -239,7 +239,7 @@ class MainActivity : Activity() {
                     currentBitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
                     currentBitmap?.eraseColor(Color.WHITE)
                     page.render(currentBitmap!!, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                    pdfView.setImageBitmap(currentBitmap)
+                    pageView.showBitmap(currentBitmap!!, animateRipple)
                     page.close()
                 }
                 statusView.text = "PDF 文档"
