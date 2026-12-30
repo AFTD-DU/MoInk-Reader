@@ -9,8 +9,8 @@ android {
         applicationId = "com.aftd.moink"
         minSdk = 23
         targetSdk = 28
-        versionCode = 2
-        versionName = "1.0.0"
+        versionCode = 3
+        versionName = "1.0.1"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
