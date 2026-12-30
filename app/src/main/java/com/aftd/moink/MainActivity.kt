@@ -455,7 +455,7 @@ class MainActivity : Activity() {
                 Toast.makeText(this@MainActivity, "悬浮控件已关闭", Toast.LENGTH_SHORT).show()
             }
         }
-        val accessibility = Button(this).apply {
+        val diagnostics = Button(this).apply {\n            text = "设备兼容性诊断"\n            setOnClickListener { DeviceDiagnostics.show(this@MainActivity, refreshEngine) }\n        }\n        val accessibility = Button(this).apply {
             text = "打开系统辅助功能设置"
             setOnClickListener { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
         }
@@ -465,7 +465,7 @@ class MainActivity : Activity() {
             setPadding(0, 10, 0, 10)
         }
         panel.addView(label); panel.addView(seek); panel.addView(theme); panel.addView(ripple); panel.addView(eink)
-        panel.addView(note); panel.addView(overlay); panel.addView(stopOverlay); panel.addView(accessibility)
+        panel.addView(note); panel.addView(overlay); panel.addView(stopOverlay); panel.addView(diagnostics); panel.addView(accessibility)
         AlertDialog.Builder(this).setTitle("阅读设置").setView(panel).setPositiveButton("完成", null).show()
     }
 
