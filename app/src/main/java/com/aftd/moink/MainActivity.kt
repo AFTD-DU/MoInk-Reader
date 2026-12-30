@@ -30,6 +30,7 @@ class MainActivity : Activity() {
     private lateinit var pdfView: ImageView
     private lateinit var pageNumber: TextView
     private lateinit var root: LinearLayout
+    private lateinit var refreshEngine: RefreshEngine
     private var book: LoadedBook? = null
     private var currentUri: Uri? = null
     private var sectionIndex = 0
@@ -50,6 +51,7 @@ class MainActivity : Activity() {
         nightMode = prefs.getBoolean("night_mode", false)
         rippleEnabled = prefs.getBoolean("ripple_enabled", true)
         einkMode = prefs.getBoolean("eink_mode", true)
+        refreshEngine = RefreshEngine(this)
         buildUi()
         handleLaunchIntent(intent)
         updateEmptyState()
@@ -84,6 +86,7 @@ class MainActivity : Activity() {
             button("书架", ::showShelf),
             button("书签", ::showBookmarks),
             button("搜索", ::searchBook),
+            button("刷新", ::showRefreshSettings),
             button("设置", ::showSettings)
         )
         pageView = PageTurnView(this).apply {
@@ -203,12 +206,29 @@ class MainActivity : Activity() {
                     }
                 }
                 displayCurrent(animateRipple = true)
+                recordRefreshDecision()
             }
             is LoadedBook.PdfBook -> {
                 pdfPage = (pdfPage + delta).coerceIn(0, (current.renderer.pageCount - 1).coerceAtLeast(0))
                 displayCurrent(animateRipple = true)
+                recordRefreshDecision()
             }
             null -> Toast.makeText(this, "请先导入一本书", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun recordRefreshDecision() {
+        val decision = refreshEngine.onPageTurn()
+        refreshEngine.requestSoftwareRedraw(pageView)
+        if (decision.recommendFull) {
+            Toast.makeText(this, "刷新建议：${decision.reason}。当前未接入设备硬件全刷接口。", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun showRefreshSettings() {
+        RefreshSettingsDialog.show(this, refreshEngine) {
+            refreshEngine.requestSoftwareRedraw(pageView)
+            pdfView.invalidate()
         }
     }
 
