@@ -1,41 +1,22 @@
 # 墨韵翻页 MoInk Reader
 
-面向 Android 墨水屏设备的翻页效果实验应用。首要适配文石 Poke3，同时以标准 Android API 为基础，逐步扩展到其他文石、掌阅及 Android 阅读设备。
+Android 墨水屏阅读器开发预览，优先适配文石 Poke3。
 
-## 当前版本
+## 第一阶段格式支持
 
-- 版本：0.1.0（开发预览）
-- 应用包名：`com.aftd.moink`
-- 开发语言：Kotlin
-- 最低 Android：6.0（API 23）
-- 编译 SDK：35
+- EPUB：读取 EPUB 容器、OPF manifest/spine、章节 XHTML 正文。
+- PDF：使用 Android 原生 PdfRenderer 逐页渲染，保留原始版式。
+- TXT：尝试 UTF-8、UTF-16、GB18030 解码，提供基础分页预览。
+- 仅面向合法无 DRM 文件，不破解或绕过数字版权保护。
 
-## 已规划能力
+## 当前限制
 
-- 水波纹、仿真卷页、波浪、渐隐四种翻页视觉原型
-- TXT 文本导入及独立阅读预览
-- 翻页动画时长调节
-- 悬浮控制服务基础实现
-- 无障碍服务接入入口
-- GitHub Actions 自动构建 Debug APK
+0.1.0 是开发预览，不是成熟的全功能阅读器。EPUB 尚未完整实现 CSS、图片、脚注和复杂排版；TXT 为基础字符分页；PDF 依赖系统 PdfRenderer。书架、书签、进度记忆、翻页动画及设备专用刷新适配仍需开发和实机验证。
 
-## 重要说明
-
-Android 普通应用不能直接替换任意第三方阅读器内部的页面渲染动画。悬浮窗和无障碍服务只能提供辅助控制或触发系统可访问的交互，不能保证接管目标应用内部动画。文石/掌阅的专有刷新接口、SDK 或系统权限需要逐型号验证；本项目不会宣称未经验证的系统级能力。
+普通 Android 应用不能任意替换第三方阅读器内部动画。悬浮窗和无障碍服务也不代表可以接管第三方应用的内部渲染。
 
 ## 构建
 
-使用 Android Studio 打开仓库根目录，等待 Gradle 同步后运行 app。
+安装 JDK 17 与 Android SDK 35，在 Android Studio 打开项目，或运行 gradle assembleDebug。GitHub Actions 会构建 Debug APK 并上传为 Artifact。
 
-也可以在 GitHub Actions 页面运行「Android 构建」，成功后从工作流 Artifacts 下载 Debug APK。
-
-## 设备测试建议
-
-1. 先在普通 Android 模拟器检查界面和阅读流程。
-2. 在文石 Poke3 上测试触控、方向、刷新模式与残影。
-3. 单独验证悬浮窗权限和无障碍服务。
-4. 记录系统版本、固件版本及测试结果，再增加设备专用适配。
-
-## 开源协议
-
-Apache-2.0，见 LICENSE。
+MIT License，见 LICENSE。
