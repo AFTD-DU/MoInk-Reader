@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">墨韵翻页</string>
-    <string name="accessibility_description">接收墨韵悬浮控件的翻页指令并执行屏幕滑动；不会读取或上传其他应用的页面内容。</string>
+    <string name="app_name">墨浪水波翻页</string>
+    <string name="accessibility_description">接收墨浪悬浮控件的翻页指令并执行屏幕滑动；不会读取或上传其他应用的页面内容。</string>
 </resources>
