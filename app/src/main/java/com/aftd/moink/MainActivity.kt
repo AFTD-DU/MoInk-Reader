@@ -70,13 +70,13 @@ class MainActivity : Activity() {
             setBackgroundColor(if (nightMode) Color.BLACK else 0xFFF7F6F1.toInt())
         }
         titleView = TextView(this).apply {
-            text = "墨浪 · 水波纹翻页"
+            text = "墨浪 · 水波纹翻页 v1.4.0"
             textSize = 23f
             setTextColor(if (nightMode) Color.WHITE else Color.BLACK)
             gravity = Gravity.CENTER_VERTICAL
         }
         statusView = TextView(this).apply {
-            text = "EPUB · PDF · TXT"
+            text = "EPUB · PDF · TXT    |    当前版本 1.4.0"
             textSize = 12f
             setTextColor(if (nightMode) 0xFFBBBBBB.toInt() else 0xFF555555.toInt())
             setPadding(0, 3, 0, 8)
