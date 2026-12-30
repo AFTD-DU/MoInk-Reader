@@ -20,8 +20,9 @@ import java.util.Locale
 object DeviceDiagnostics {
     fun buildReport(context: Context, engine: RefreshEngine): String {
         val metrics = DisplayMetrics()
+        val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
         @Suppress("DEPRECATION")
-        context.windowManager.defaultDisplay.getRealMetrics(metrics)
+        windowManager.defaultDisplay.getRealMetrics(metrics)
 
         val features = try {
             context.packageManager.systemAvailableFeatures
@@ -41,7 +42,7 @@ object DeviceDiagnostics {
         val density = String.format(Locale.US, "%.2f", metrics.density)
         val refreshRate = try {
             @Suppress("DEPRECATION")
-            context.windowManager.defaultDisplay.refreshRate
+            windowManager.defaultDisplay.refreshRate
         } catch (_: Exception) { 0f }
 
         return buildString {
@@ -119,8 +120,4 @@ object DeviceDiagnostics {
             .show()
     }
 
-    private object ViewGroupLayoutParams {
-        const val MATCH_PARENT = -1
-        const val WRAP_CONTENT = -2
-    }
 }
