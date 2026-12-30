@@ -7,7 +7,9 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.util.DisplayMetrics
-import android.view.View\nimport android.view.WindowManager\nimport android.view.ViewGroup
+import android.view.View
+import android.view.WindowManager
+import android.view.ViewGroup
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
