@@ -39,6 +39,8 @@ class MainActivity : Activity() {
     private val prefs by lazy { getSharedPreferences("moink_reader", MODE_PRIVATE) }
     private var fontSize = 22f
     private var nightMode = false
+    private var rippleEnabled = true
+    private var einkMode = true
     private var touchX = 0f
     private var touchY = 0f
 
@@ -46,6 +48,8 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         fontSize = prefs.getFloat("font_size", 22f)
         nightMode = prefs.getBoolean("night_mode", false)
+        rippleEnabled = prefs.getBoolean("ripple_enabled", true)
+        einkMode = prefs.getBoolean("eink_mode", true)
         buildUi()
         handleLaunchIntent(intent)
         updateEmptyState()
@@ -64,7 +68,7 @@ class MainActivity : Activity() {
             setBackgroundColor(if (nightMode) Color.BLACK else 0xFFF7F6F1.toInt())
         }
         titleView = TextView(this).apply {
-            text = "墨韵翻页"
+            text = "墨浪 · 水波纹翻页"
             textSize = 23f
             setTextColor(if (nightMode) Color.WHITE else Color.BLACK)
             gravity = Gravity.CENTER_VERTICAL
@@ -85,15 +89,17 @@ class MainActivity : Activity() {
         pageView = PageTurnView(this).apply {
             setFontSize(fontSize)
             setNightMode(nightMode)
+            setRippleEnabled(rippleEnabled)
+            setEinkMode(einkMode)
             setOnTouchListener { _, event ->
                 when (event.action) {
                     MotionEvent.ACTION_DOWN -> { touchX = event.x; touchY = event.y; true }
                     MotionEvent.ACTION_UP -> {
                         val dx = event.x - touchX
                         val dy = event.y - touchY
-                        if (abs(dx) > 48 && abs(dx) > abs(dy)) turn(if (dx < 0) 1 else -1)
+                        if (abs(dx) > 48 && abs(dx) > abs(dy)) { pageView.setRippleOrigin(event.x, event.y); turn(if (dx < 0) 1 else -1) }
                         else if (abs(dx) < 12 && abs(dy) < 12) {
-                            if (event.x > width * 0.62f) turn(1) else if (event.x < width * 0.38f) turn(-1)
+                            if (event.x > width * 0.62f) { pageView.setRippleOrigin(event.x, event.y); turn(1) } else if (event.x < width * 0.38f) { pageView.setRippleOrigin(event.x, event.y); turn(-1) }
                         }
                         true
                     }
@@ -196,7 +202,7 @@ class MainActivity : Activity() {
                         textPageIndex = pagesFor(current.sections[sectionIndex]).lastIndex.coerceAtLeast(0)
                     }
                 }
-                displayCurrent()
+                displayCurrent(animateRipple = true)
             }
             is LoadedBook.PdfBook -> {
                 pdfPage = (pdfPage + delta).coerceIn(0, (current.renderer.pageCount - 1).coerceAtLeast(0))
@@ -208,7 +214,7 @@ class MainActivity : Activity() {
 
     private fun pagesFor(text: String): List<String> = text.chunked(TEXT_CHARS_PER_PAGE).ifEmpty { listOf("") }
 
-    private fun displayCurrent() {
+    private fun displayCurrent(animateRipple: Boolean = false) {
         when (val current = book) {
             is LoadedBook.TextBook -> {
                 pageView.visibility = View.VISIBLE
@@ -216,7 +222,7 @@ class MainActivity : Activity() {
                 titleView.text = current.title
                 val pages = pagesFor(current.sections.getOrElse(sectionIndex) { "" })
                 textPageIndex = textPageIndex.coerceIn(0, pages.lastIndex)
-                pageView.showText(pages[textPageIndex])
+                pageView.showText(pages[textPageIndex], animateRipple)
                 statusView.text = "${current.format} · 第 ${sectionIndex + 1}/${current.sections.size} 章"
                 pageNumber.text = "${textPageIndex + 1} / ${pages.size} 页"
             }
@@ -394,6 +400,25 @@ class MainActivity : Activity() {
                 (view as Button).text = if (nightMode) "切换日间模式" else "切换夜间模式"
             }
         }
+        val ripple = Button(this).apply {
+            text = if (rippleEnabled) "关闭水波纹动画" else "开启水波纹动画"
+            setOnClickListener { view ->
+                rippleEnabled = !rippleEnabled
+                prefs.edit().putBoolean("ripple_enabled", rippleEnabled).apply()
+                pageView.setRippleEnabled(rippleEnabled)
+                (view as Button).text = if (rippleEnabled) "关闭水波纹动画" else "开启水波纹动画"
+            }
+        }
+        val eink = Button(this).apply {
+            text = if (einkMode) "墨水屏优化：已开启" else "墨水屏优化：已关闭"
+            setOnClickListener { view ->
+                einkMode = !einkMode
+                prefs.edit().putBoolean("eink_mode", einkMode).apply()
+                pageView.setEinkMode(einkMode)
+                (view as Button).text = if (einkMode) "墨水屏优化：已开启" else "墨水屏优化：已关闭"
+                Toast.makeText(this@MainActivity, if (einkMode) "已切换为低帧数、低振幅模式" else "已切换为标准波纹模式", Toast.LENGTH_SHORT).show()
+            }
+        }
         val overlay = Button(this).apply {
             text = "开启悬浮翻页控件"
             setOnClickListener { enableFloatingControls() }
@@ -410,20 +435,20 @@ class MainActivity : Activity() {
             setOnClickListener { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
         }
         val note = TextView(this).apply {
-            text = "跨应用翻页需要先开启悬浮窗权限，再到系统辅助功能中启用“墨韵翻页”。悬浮按钮发送左右滑动手势；目标阅读器需支持滑动翻页。"
+            text = "核心功能：黑白灰水波纹翻页。墨水屏优化模式采用更少帧数和较低波纹振幅，尽量减少残影；实际刷新效果受设备屏幕与系统策略影响。第三方阅读器无法被普通应用直接替换内部动画，跨应用控制仅能尝试发送系统翻页手势。"
             textSize = 13f
             setPadding(0, 10, 0, 10)
         }
-        panel.addView(label); panel.addView(seek); panel.addView(theme)
+        panel.addView(label); panel.addView(seek); panel.addView(theme); panel.addView(ripple); panel.addView(eink)
         panel.addView(note); panel.addView(overlay); panel.addView(stopOverlay); panel.addView(accessibility)
         AlertDialog.Builder(this).setTitle("阅读设置").setView(panel).setPositiveButton("完成", null).show()
     }
 
     private fun updateEmptyState() {
         if (book == null) {
-            titleView.text = "墨韵翻页"
-            statusView.text = "导入 EPUB、PDF 或 TXT，开始阅读"
-            pageView.showText("轻触左右区域或滑动翻页。\n\n支持本地文件、阅读进度、书签、全文搜索与字号设置。")
+            titleView.text = "墨浪 · 水波纹翻页"
+            statusView.text = "为 Android 墨水屏设备设计的低闪烁水波纹效果"
+            pageView.showText("墨浪 · 水波纹翻页\n\n导入 EPUB、PDF 或 TXT，体验黑白灰水波纹过渡。\n\n默认开启墨水屏优化模式：减少动画帧数与波纹振幅，降低频繁刷新带来的残影。\n\n提示：不同电纸书的屏幕刷新策略各不相同，动画观感以实际设备为准。")
             pageNumber.text = "等待打开书籍"
         }
     }
