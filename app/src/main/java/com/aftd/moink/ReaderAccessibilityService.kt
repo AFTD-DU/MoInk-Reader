@@ -27,7 +27,7 @@ class ReaderAccessibilityService : AccessibilityService() {
         super.onServiceConnected()
         val filter = IntentFilter(ACTION_TURN)
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(turnReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
-        else @Suppress("DEPRECATION") registerReceiver(turnReceiver, filter)
+        else { registerReceiver(turnReceiver, filter) }
     }
 
     private fun dispatchPageSwipe(direction: Int) {
