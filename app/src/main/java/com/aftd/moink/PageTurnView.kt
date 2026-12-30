@@ -5,24 +5,18 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.Path
 import android.graphics.Typeface
-import android.view.View
 import android.os.Handler
 import android.os.Looper
-import kotlin.math.cos
+import android.view.View
 import kotlin.math.hypot
-import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 
 /**
- * Low-flash monochrome ripple transition for page changes.
- *
- * The previous page is gently displaced by concentric waves and fades into
- * the next page. It avoids full-screen white/black flashes and color effects.
- * E-ink refresh behavior is controlled by the device firmware, so the view
- * deliberately uses a short, low-contrast, discrete animation.
+ * Monochrome ripple page transition.
+ * E-ink mode uses fewer, gentler frames; panel refresh is still controlled by
+ * the device firmware and cannot be forced into a universal animation mode.
  */
 class PageTurnView(context: Context) : View(context) {
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -34,27 +28,28 @@ class PageTurnView(context: Context) : View(context) {
     private val bitmapPaint = Paint(Paint.FILTER_BITMAP_FLAG).apply { isDither = false }
     private val wavePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        strokeWidth = 1.2f
-        color = 0xFF888888.toInt()
+        strokeWidth = 1.0f
+        color = 0xFF999999.toInt()
     }
     private var pageText = "请导入 EPUB、PDF 或 TXT 电子书"
     private var nightMode = false
     private var rippleEnabled = true
+    private var einkMode = true
     private val lines = mutableListOf<String>()
     private val horizontalPadding = 28f
     private var currentBitmap: Bitmap? = null
     private var previousBitmap: Bitmap? = null
     private var rippleStep = 0
+    private var activeSteps = 3
     private var rippleX = 0f
     private var rippleY = 0f
-    private val totalSteps = 5
     private val handler = Handler(Looper.getMainLooper())
     private val frameTask = object : Runnable {
         override fun run() {
-            if (rippleStep < totalSteps) {
+            if (rippleStep < activeSteps) {
                 rippleStep++
                 invalidate()
-                if (rippleStep < totalSteps) handler.postDelayed(this, 84L)
+                if (rippleStep < activeSteps) handler.postDelayed(this, if (einkMode) 135L else 70L)
                 else {
                     previousBitmap?.recycle()
                     previousBitmap = null
@@ -68,6 +63,12 @@ class PageTurnView(context: Context) : View(context) {
         if (!enabled) finishRipple()
     }
 
+    fun setEinkMode(enabled: Boolean) {
+        einkMode = enabled
+        activeSteps = if (enabled) 3 else 7
+        wavePaint.strokeWidth = if (enabled) 0.8f else 1.4f
+    }
+
     fun setRippleOrigin(x: Float, y: Float) {
         rippleX = x.coerceIn(0f, width.toFloat().coerceAtLeast(1f))
         rippleY = y.coerceIn(0f, height.toFloat().coerceAtLeast(1f))
@@ -76,27 +77,40 @@ class PageTurnView(context: Context) : View(context) {
     fun setFontSize(size: Float) {
         textPaint.textSize = size.coerceIn(14f, 38f)
         rebuildLines()
-        renderPageBitmap()
-        invalidate()
+        replaceCurrent(renderTextBitmap(), false)
     }
 
     fun setNightMode(enabled: Boolean) {
         nightMode = enabled
         textPaint.color = if (enabled) 0xFFEAEAEA.toInt() else 0xFF171717.toInt()
         wavePaint.color = if (enabled) 0xFF777777.toInt() else 0xFF999999.toInt()
-        renderPageBitmap()
+        if (width > 0 && height > 0) replaceCurrent(renderTextBitmap(), false)
         invalidate()
     }
 
     fun showText(text: String, animateRipple: Boolean = false) {
-        handler.removeCallbacks(frameTask)
-        val old = currentBitmap
         pageText = text
         rebuildLines()
-        renderPageBitmap()
-        if (animateRipple && rippleEnabled && old != null && width > 0 && height > 0) {
-            previousBitmap?.recycle()
+        replaceCurrent(renderTextBitmap(), animateRipple)
+    }
+
+    /** Displays a rendered PDF page through the same ripple transition. */
+    fun showBitmap(source: Bitmap, animateRipple: Boolean = false) {
+        if (width <= 0 || height <= 0) return
+        val scaled = Bitmap.createScaledBitmap(source, width, height, true)
+        replaceCurrent(scaled, animateRipple)
+    }
+
+    private fun replaceCurrent(next: Bitmap?, animate: Boolean) {
+        if (next == null) return
+        handler.removeCallbacks(frameTask)
+        val old = currentBitmap
+        currentBitmap = next
+        previousBitmap?.recycle()
+        previousBitmap = null
+        if (animate && rippleEnabled && old != null && width > 0 && height > 0) {
             previousBitmap = old
+            activeSteps = if (einkMode) 3 else 7
             rippleStep = 0
             if (rippleX == 0f && rippleY == 0f) {
                 rippleX = width * 0.5f
@@ -105,9 +119,7 @@ class PageTurnView(context: Context) : View(context) {
             handler.post(frameTask)
         } else {
             old?.recycle()
-            previousBitmap?.recycle()
-            previousBitmap = null
-            rippleStep = totalSteps
+            rippleStep = activeSteps
         }
         invalidate()
     }
@@ -116,9 +128,8 @@ class PageTurnView(context: Context) : View(context) {
         lines.clear()
         val available = (width - horizontalPadding * 2).coerceAtLeast(80f)
         pageText.split('\n').forEach { paragraph ->
-            if (paragraph.isEmpty()) {
-                lines.add("")
-            } else {
+            if (paragraph.isEmpty()) lines.add("")
+            else {
                 var rest = paragraph
                 while (rest.isNotEmpty()) {
                     val count = textPaint.breakText(rest, true, available, null).coerceAtLeast(1)
@@ -129,8 +140,8 @@ class PageTurnView(context: Context) : View(context) {
         }
     }
 
-    private fun renderPageBitmap() {
-        if (width <= 0 || height <= 0) return
+    private fun renderTextBitmap(): Bitmap? {
+        if (width <= 0 || height <= 0) return null
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         canvas.drawColor(if (nightMode) Color.BLACK else 0xFFF7F6F1.toInt())
@@ -142,9 +153,7 @@ class PageTurnView(context: Context) : View(context) {
             canvas.drawText(line, horizontalPadding, y, textPaint)
             y += lineHeight
         }
-        val old = currentBitmap
-        currentBitmap = bitmap
-        if (old !== previousBitmap) old?.recycle()
+        return bitmap
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
@@ -152,30 +161,28 @@ class PageTurnView(context: Context) : View(context) {
         handler.removeCallbacks(frameTask)
         previousBitmap?.recycle()
         previousBitmap = null
+        currentBitmap?.recycle()
+        currentBitmap = null
         rebuildLines()
-        renderPageBitmap()
+        currentBitmap = renderTextBitmap()
     }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        val background = if (nightMode) Color.BLACK else 0xFFF7F6F1.toInt()
-        canvas.drawColor(background)
-        val next = currentBitmap
-        if (next != null) canvas.drawBitmap(next, 0f, 0f, null)
-        val previous = previousBitmap
-        if (previous != null && rippleStep < totalSteps) {
-            drawRippleDistortion(canvas, previous)
-        }
+        canvas.drawColor(if (nightMode) Color.BLACK else 0xFFF7F6F1.toInt())
+        currentBitmap?.let { canvas.drawBitmap(it, 0f, 0f, null) }
+        previousBitmap?.let { if (rippleStep < activeSteps) drawRippleDistortion(canvas, it) }
     }
 
     private fun drawRippleDistortion(canvas: Canvas, bitmap: Bitmap) {
-        val progress = rippleStep.toFloat() / totalSteps
+        val progress = rippleStep.toFloat() / activeSteps.coerceAtLeast(1)
         val alpha = ((1f - progress) * 235f).toInt().coerceIn(0, 235)
-        val columns = 18
-        val rows = 28
+        val columns = if (einkMode) 12 else 20
+        val rows = if (einkMode) 18 else 30
         val vertices = FloatArray((columns + 1) * (rows + 1) * 2)
         val maxRadius = hypot(width.toFloat(), height.toFloat()).coerceAtLeast(1f)
-        val amplitude = min(width, height) * 0.012f * (1f - progress)
+        val amplitudeFactor = if (einkMode) 0.0055f else 0.013f
+        val amplitude = min(width, height) * amplitudeFactor * (1f - progress)
         var index = 0
         for (row in 0..rows) {
             val y = height * row.toFloat() / rows
@@ -196,12 +203,11 @@ class PageTurnView(context: Context) : View(context) {
         canvas.drawBitmapMesh(bitmap, columns, rows, vertices, 0, null, 0, bitmapPaint)
         bitmapPaint.alpha = 255
 
-        // Soft grayscale wavefronts; never invert the whole screen.
         val radius = progress * maxRadius * 0.78f
-        val ringAlpha = ((1f - progress) * 72f).toInt().coerceIn(0, 72)
-        wavePaint.alpha = ringAlpha
-        for (ring in 0..2) {
-            val r = radius - ring * 13f
+        wavePaint.alpha = ((1f - progress) * if (einkMode) 38f else 72f).toInt().coerceIn(0, 72)
+        val rings = if (einkMode) 2 else 3
+        for (ring in 0 until rings) {
+            val r = radius - ring * if (einkMode) 18f else 13f
             if (r > 0f) canvas.drawCircle(rippleX, rippleY, r, wavePaint)
         }
         wavePaint.alpha = 255
@@ -211,7 +217,7 @@ class PageTurnView(context: Context) : View(context) {
         handler.removeCallbacks(frameTask)
         previousBitmap?.recycle()
         previousBitmap = null
-        rippleStep = totalSteps
+        rippleStep = activeSteps
         invalidate()
     }
 
