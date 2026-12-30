@@ -455,7 +455,11 @@ class MainActivity : Activity() {
                 Toast.makeText(this@MainActivity, "悬浮控件已关闭", Toast.LENGTH_SHORT).show()
             }
         }
-        val diagnostics = Button(this).apply {\n            text = "设备兼容性诊断"\n            setOnClickListener { DeviceDiagnostics.show(this@MainActivity, refreshEngine) }\n        }\n        val accessibility = Button(this).apply {
+        val diagnostics = Button(this).apply {
+            text = "设备兼容性诊断"
+            setOnClickListener { DeviceDiagnostics.show(this@MainActivity, refreshEngine) }
+        }
+        val accessibility = Button(this).apply {
             text = "打开系统辅助功能设置"
             setOnClickListener { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
         }
