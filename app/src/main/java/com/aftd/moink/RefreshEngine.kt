@@ -44,9 +44,8 @@ class RefreshEngine(context: Context) {
             val model = Build.MODEL.orEmpty()
             val all = "$maker $brand $model".lowercase()
             return when {
-                "onyx" in all || "boox" in all -> DeviceProfile("文石设备", maker, model, "已识别文石；当前未接入可验证的厂商刷新 SDK")
-                "ireader" in all || "掌阅" in all -> DeviceProfile("掌阅设备", maker, model, "已识别掌阅；使用通用 Android 绘制策略")
-                else -> DeviceProfile("通用 Android 墨水屏", maker, model, "未识别专有刷新接口，使用通用兼容策略")
+                "ireader" in all || "掌阅" in all -> DeviceProfile("掌阅设备", maker, model, "已识别设备品牌；使用通用 Android 绘制策略")
+                else -> DeviceProfile("通用 Android 墨水屏", maker, model, "使用通用兼容策略；未识别专有刷新接口")
             }
         }
 
@@ -83,7 +82,7 @@ class RefreshEngine(context: Context) {
     fun requestSoftwareRedraw(view: View) { view.postInvalidateOnAnimation() }
 
     fun manualFullRefreshCapability(): String =
-        "当前设备：${deviceProfile.label}（${deviceProfile.model}）。普通 Android 应用只能请求 View 重绘，不能保证墨水屏面板执行全屏硬件刷新。当前工程尚未集成文石/掌阅厂商 SDK，因此不会伪报全刷成功。"
+        "当前设备：${deviceProfile.label}（${deviceProfile.model}）。普通 Android 应用只能请求 View 重绘，不能保证墨水屏面板执行全屏硬件刷新。当前工程尚未集成特定厂商 SDK，因此不会伪报全刷成功。"
 
     fun stats(): String = "自上次确认全刷后翻页：${pagesSinceFull} 页；全刷阈值：${interval} 页；阅读时间阈值：${timeMinutes} 分钟"
 }
